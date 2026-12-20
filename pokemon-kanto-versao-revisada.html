@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Pokémon Kanto — A Jornada</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b2940;--panel2:#243550;--line:#354964;--text:#f2f6ff;--muted:#a9b8cc;--blue:#3988e8;--green:#39bd79}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#10243a,#101827 55%);font:16px system-ui,-apple-system,sans-serif;color:var(--text);min-height:100vh}
+main{max-width:720px;margin:auto;padding:18px 14px 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}h1{font-size:23px;margin:0}.sub,.muted{color:var(--muted);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:11px 12px;color:var(--text);font-weight:650;font-size:14px;cursor:pointer}button:disabled{opacity:.4}button.primary{background:var(--blue);border-color:var(--blue);color:white}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.row{display:flex;align-items:center;gap:10px}.between{display:flex;justify-content:space-between;align-items:center;gap:8px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tabs button.active{background:var(--blue);border-color:var(--blue)}
+.big{font-size:54px;text-align:center;padding:12px}.mon{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.mon:first-child{border-top:0}.grow{flex:1;min-width:0}.hp{height:9px;border-radius:9px;background:#39475b;overflow:hidden;margin-top:5px}.hp i{display:block;height:100%;background:var(--green)}.log{background:#111d2e;border-radius:10px;padding:10px;min-height:65px;max-height:135px;overflow:auto;color:#bdcce0;font-size:13px}.moves{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.moves button{text-align:left}.moves small{display:block;color:var(--muted);font-weight:400}.badge{font-size:24px}.starter{padding:12px 4px}.starter span{font-size:42px;display:block;margin-bottom:6px}.pill{display:inline-block;padding:4px 8px;border-radius:99px;background:#31435d;color:#d9e8ff;font-size:12px;margin:2px}.shopitem{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.shopitem:first-of-type{border-top:0}.price{color:#f5cf68;font-weight:800}
+@media(max-width:380px){h1{font-size:20px}.grid{gap:5px}.grid button{padding:9px 4px;font-size:12px}}
+</style></head>
+<body><main>
+<div class="top"><div><h1>🌿 Pokémon Kanto</h1><div class="sub">Kanto completa • 151 Pokémon • versão revisada</div></div><div class="sub" id="badgeCount">Insígnias: 0/8</div></div>
+<div id="app"></div>
+</main>
+<script>
+const D={
+Bulbasaur:{t:'Planta',e:'🌱',hp:45,a:49,d:49,ev:'Ivysaur',at:16,m:[['Investida',40,'Normal'],['Chicote de Cipó',45,'Planta']]},
+Ivysaur:{t:'Planta',e:'🌿',hp:60,a:62,d:63,ev:'Venusaur',at:32,m:[['Investida',40,'Normal'],['Folha Navalha',55,'Planta'],['Chicote de Cipó',45,'Planta']]},
+Venusaur:{t:'Planta',e:'🌺',hp:80,a:82,d:83,m:[['Folha Navalha',55,'Planta'],['Raio Solar',90,'Planta']]},
+Charmander:{t:'Fogo',e:'🔥',hp:39,a:52,d:43,ev:'Charmeleon',at:16,m:[['Arranhão',40,'Normal'],['Brasa',40,'Fogo']]},
+Charmeleon:{t:'Fogo',e:'🔥',hp:58,a:64,d:58,ev:'Charizard',at:36,m:[['Arranhão',40,'Normal'],['Brasa',40,'Fogo'],['Lança-chamas',70,'Fogo']]},
+Charizard:{t:'Fogo',e:'🐉',hp:78,a:84,d:78,m:[['Corte',50,'Normal'],['Lança-chamas',70,'Fogo'],['Garra de Dragão',75,'Dragão']]},
+Squirtle:{t:'Água',e:'💧',hp:44,a:48,d:65,ev:'Wartortle',at:16,m:[['Investida',40,'Normal'],['Jato d’Água',40,'Água']]},
+Wartortle:{t:'Água',e:'🐢',hp:59,a:63,d:80,ev:'Blastoise',at:36,m:[['Mordida',50,'Normal'],['Jato d’Água',40,'Água'],['Hidro Bomba',80,'Água']]},
+Blastoise:{t:'Água',e:'🐢',hp:79,a:83,d:100,m:[['Mordida',50,'Normal'],['Hidro Bomba',80,'Água']]},
+Pidgey:{t:'Voador',e:'🐦',hp:40,a:45,d:40,ev:'Pidgeotto',at:18,m:[['Investida',40,'Normal'],['Ataque de Asa',60,'Voador']]},
+Pidgeotto:{t:'Voador',e:'🪽',hp:63,a:60,d:55,ev:'Pidgeot',at:36,m:[['Ataque de Asa',60,'Voador'],['Investida',40,'Normal']]},
+Pidgeot:{t:'Voador',e:'🦅',hp:83,a:80,d:75,m:[['Ataque de Asa',60,'Voador'],['Vendaval',80,'Voador']]},
+Pikachu:{t:'Elétrico',e:'⚡',hp:35,a:55,d:40,m:[['Investida',40,'Normal'],['Choque do Trovão',50,'Elétrico']]},
+Raichu:{t:'Elétrico',e:'⚡',hp:60,a:90,d:55,m:[['Choque do Trovão',50,'Elétrico'],['Trovão',90,'Elétrico']]},
+Geodude:{t:'Pedra',e:'🪨',hp:40,a:80,d:100,ev:'Graveler',at:25,m:[['Investida',40,'Normal'],['Lançamento de Rocha',50,'Pedra']]},
+Graveler:{t:'Pedra',e:'🪨',hp:55,a:95,d:115,m:[['Lançamento de Rocha',50,'Pedra'],['Terremoto',85,'Terra']]},
+Golem:{t:'Pedra',e:'🗿',hp:80,a:120,d:130,m:[['Terremoto',85,'Terra'],['Lançamento de Rocha',50,'Pedra']]},
+Eevee:{t:'Normal',e:'🦊',hp:55,a:55,d:50,m:[['Investida',40,'Normal'],['Mordida',50,'Normal']]},
+Gastly:{t:'Fantasma',e:'👻',hp:30,a:35,d:30,ev:'Haunter',at:25,m:[['Lambida',30,'Fantasma'],['Bola Sombria',65,'Fantasma']]},
+Haunter:{t:'Fantasma',e:'👻',hp:45,a:50,d:45,m:[['Lambida',30,'Fantasma'],['Bola Sombria',65,'Fantasma']]},
+Gengar:{t:'Fantasma',e:'😈',hp:60,a:65,d:60,m:[['Bola Sombria',65,'Fantasma'],['Soco Sombrio',75,'Fantasma']]},
+Onix:{t:'Pedra',e:'🐍',hp:35,a:45,d:160,m:[['Lançamento de Rocha',50,'Pedra'],['Terremoto',85,'Terra']]}
+};
+const addedDex={"Caterpie":{t:"Inseto",e:"🐛",hp:48,a:49,d:40,ev:"Metapod",at:7,rarity:"common",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Metapod":{t:"Inseto",e:"🐛",hp:50,a:54,d:45,ev:"Butterfree",at:10,rarity:"common",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Butterfree":{t:"Inseto",e:"🐛",hp:52,a:59,d:50,rarity:"common",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Weedle":{t:"Inseto",e:"🐛",hp:54,a:64,d:55,ev:"Kakuna",at:7,rarity:"common",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Kakuna":{t:"Inseto",e:"🐛",hp:56,a:48,d:60,ev:"Beedrill",at:10,rarity:"common",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Beedrill":{t:"Inseto",e:"🐛",hp:58,a:53,d:50,rarity:"common",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Rattata":{t:"Normal",e:"⚪",hp:48,a:55,d:52,ev:"Raticate",at:20,rarity:"common",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Raticate":{t:"Normal",e:"⚪",hp:63,a:83,d:63,rarity:"rare",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Spearow":{t:"Normal",e:"⚪",hp:52,a:44,d:47,ev:"Fearow",at:20,rarity:"common",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Fearow":{t:"Normal",e:"⚪",hp:67,a:72,d:73,rarity:"rare",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Ekans":{t:"Veneno",e:"☠️",hp:56,a:54,d:57,ev:"Arbok",at:22,rarity:"common",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Arbok":{t:"Veneno",e:"☠️",hp:71,a:82,d:83,rarity:"rare",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Sandshrew":{t:"Terra",e:"🌎",hp:46,a:56,d:44,ev:"Sandslash",at:22,rarity:"common",m:[["Investida",40,"Normal"],["Ataque de Areia",20,"Terra"],["Cavar",80,"Terra"]]},
+"Sandslash":{t:"Terra",e:"🌎",hp:61,a:63,d:70,rarity:"rare",m:[["Investida",40,"Normal"],["Ataque de Areia",20,"Terra"],["Cavar",80,"Terra"]]},
+"Nidoran♀":{t:"Veneno",e:"☠️",hp:50,a:45,d:54,ev:"Nidorina",at:16,rarity:"common",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Nidorina":{t:"Veneno",e:"☠️",hp:52,a:50,d:44,rarity:"common",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Nidoqueen":{t:"Veneno",e:"☠️",hp:67,a:78,d:70,rarity:"rare",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Nidoran♂":{t:"Veneno",e:"☠️",hp:56,a:60,d:54,ev:"Nidorino",at:16,rarity:"common",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Nidorino":{t:"Veneno",e:"☠️",hp:58,a:65,d:59,rarity:"common",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Nidoking":{t:"Veneno",e:"☠️",hp:73,a:93,d:85,rarity:"rare",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Clefairy":{t:"Normal",e:"⚪",hp:62,a:54,d:54,rarity:"common",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Clefable":{t:"Normal",e:"⚪",hp:59,a:64,d:62,rarity:"rare",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Vulpix":{t:"Fogo",e:"🔥",hp:48,a:46,d:46,ev:"Ninetales",at:0,rarity:"common",m:[["Investida",40,"Normal"],["Brasa",40,"Fogo"],["Roda de Fogo",60,"Fogo"]]},
+"Ninetales":{t:"Fogo",e:"🔥",hp:63,a:74,d:72,rarity:"rare",m:[["Investida",40,"Normal"],["Brasa",40,"Fogo"],["Roda de Fogo",60,"Fogo"]]},
+"Jigglypuff":{t:"Normal",e:"⚪",hp:52,a:56,d:56,ev:"Wigglytuff",at:0,rarity:"common",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Wigglytuff":{t:"Normal",e:"⚪",hp:67,a:84,d:67,rarity:"rare",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Zubat":{t:"Voador",e:"🪽",hp:56,a:66,d:51,ev:"Golbat",at:22,rarity:"common",m:[["Investida",40,"Normal"],["Ataque de Asa",60,"Voador"],["Aero-Ataque",60,"Voador"]]},
+"Golbat":{t:"Voador",e:"🪽",hp:71,a:73,d:77,rarity:"rare",m:[["Investida",40,"Normal"],["Ataque de Asa",60,"Voador"],["Aero-Ataque",60,"Voador"]]},
+"Oddish":{t:"Planta",e:"🌿",hp:60,a:55,d:61,ev:"Gloom",at:21,rarity:"common",m:[["Investida",40,"Normal"],["Chicote de Cipó",45,"Planta"],["Folha Navalha",55,"Planta"]]},
+"Gloom":{t:"Planta",e:"🌿",hp:62,a:60,d:66,rarity:"common",m:[["Investida",40,"Normal"],["Chicote de Cipó",45,"Planta"],["Folha Navalha",55,"Planta"]]},
+"Vileplume":{t:"Planta",e:"🌿",hp:59,a:70,d:59,rarity:"rare",m:[["Investida",40,"Normal"],["Chicote de Cipó",45,"Planta"],["Folha Navalha",55,"Planta"]]},
+"Paras":{t:"Inseto",e:"🐛",hp:48,a:52,d:43,ev:"Parasect",at:24,rarity:"common",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Parasect":{t:"Inseto",e:"🐛",hp:63,a:80,d:69,rarity:"rare",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Venonat":{t:"Inseto",e:"🐛",hp:52,a:62,d:53,ev:"Venomoth",at:31,rarity:"common",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Venomoth":{t:"Inseto",e:"🐛",hp:67,a:69,d:79,rarity:"rare",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Diglett":{t:"Terra",e:"🌎",hp:56,a:51,d:48,ev:"Dugtrio",at:26,rarity:"common",m:[["Investida",40,"Normal"],["Ataque de Areia",20,"Terra"],["Cavar",80,"Terra"]]},
+"Dugtrio":{t:"Terra",e:"🌎",hp:71,a:79,d:74,rarity:"rare",m:[["Investida",40,"Normal"],["Ataque de Areia",20,"Terra"],["Cavar",80,"Terra"]]},
+"Meowth":{t:"Normal",e:"⚪",hp:60,a:61,d:58,ev:"Persian",at:28,rarity:"common",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Persian":{t:"Normal",e:"⚪",hp:75,a:89,d:84,rarity:"rare",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Psyduck":{t:"Água",e:"💧",hp:46,a:53,d:50,ev:"Golduck",at:33,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Golduck":{t:"Água",e:"💧",hp:61,a:81,d:61,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Mankey":{t:"Lutador",e:"🥊",hp:50,a:42,d:45,ev:"Primeape",at:28,rarity:"common",m:[["Investida",40,"Normal"],["Golpe Karatê",50,"Lutador"],["Rasteira",60,"Lutador"]]},
+"Primeape":{t:"Lutador",e:"🥊",hp:65,a:70,d:71,rarity:"rare",m:[["Investida",40,"Normal"],["Golpe Karatê",50,"Lutador"],["Rasteira",60,"Lutador"]]},
+"Growlithe":{t:"Fogo",e:"🔥",hp:54,a:52,d:55,ev:"Arcanine",at:0,rarity:"common",m:[["Investida",40,"Normal"],["Brasa",40,"Fogo"],["Roda de Fogo",60,"Fogo"]]},
+"Arcanine":{t:"Fogo",e:"🔥",hp:82,a:103,d:102,rarity:"veryRare",m:[["Investida",40,"Normal"],["Brasa",40,"Fogo"],["Roda de Fogo",60,"Fogo"]]},
+"Poliwag":{t:"Água",e:"💧",hp:58,a:62,d:50,ev:"Poliwhirl",at:25,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Poliwhirl":{t:"Água",e:"💧",hp:60,a:67,d:55,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Poliwrath":{t:"Água",e:"💧",hp:75,a:95,d:81,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Abra":{t:"Psíquico",e:"🔮",hp:46,a:38,d:47,ev:"Kadabra",at:16,rarity:"common",m:[["Investida",40,"Normal"],["Confusão",50,"Psíquico"],["Onda Psíquica",65,"Psíquico"]]},
+"Kadabra":{t:"Psíquico",e:"🔮",hp:48,a:43,d:52,rarity:"common",m:[["Investida",40,"Normal"],["Confusão",50,"Psíquico"],["Onda Psíquica",65,"Psíquico"]]},
+"Alakazam":{t:"Psíquico",e:"🔮",hp:76,a:94,d:84,rarity:"veryRare",m:[["Investida",40,"Normal"],["Confusão",50,"Psíquico"],["Onda Psíquica",65,"Psíquico"]]},
+"Machop":{t:"Lutador",e:"🥊",hp:52,a:53,d:47,ev:"Machoke",at:28,rarity:"common",m:[["Investida",40,"Normal"],["Golpe Karatê",50,"Lutador"],["Rasteira",60,"Lutador"]]},
+"Machoke":{t:"Lutador",e:"🥊",hp:54,a:58,d:52,rarity:"common",m:[["Investida",40,"Normal"],["Golpe Karatê",50,"Lutador"],["Rasteira",60,"Lutador"]]},
+"Machamp":{t:"Lutador",e:"🥊",hp:82,a:109,d:99,rarity:"veryRare",m:[["Investida",40,"Normal"],["Golpe Karatê",50,"Lutador"],["Rasteira",60,"Lutador"]]},
+"Bellsprout":{t:"Planta",e:"🌿",hp:58,a:68,d:62,ev:"Weepinbell",at:21,rarity:"common",m:[["Investida",40,"Normal"],["Chicote de Cipó",45,"Planta"],["Folha Navalha",55,"Planta"]]},
+"Weepinbell":{t:"Planta",e:"🌿",hp:60,a:52,d:52,rarity:"common",m:[["Investida",40,"Normal"],["Chicote de Cipó",45,"Planta"],["Folha Navalha",55,"Planta"]]},
+"Victreebel":{t:"Planta",e:"🌿",hp:75,a:80,d:78,rarity:"rare",m:[["Investida",40,"Normal"],["Chicote de Cipó",45,"Planta"],["Folha Navalha",55,"Planta"]]},
+"Tentacool":{t:"Água",e:"💧",hp:46,a:44,d:44,ev:"Tentacruel",at:30,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Tentacruel":{t:"Água",e:"💧",hp:61,a:72,d:70,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Ponyta":{t:"Fogo",e:"🔥",hp:56,a:48,d:54,ev:"Rapidash",at:40,rarity:"common",m:[["Investida",40,"Normal"],["Brasa",40,"Fogo"],["Roda de Fogo",60,"Fogo"]]},
+"Rapidash":{t:"Fogo",e:"🔥",hp:71,a:76,d:80,rarity:"rare",m:[["Investida",40,"Normal"],["Brasa",40,"Fogo"],["Roda de Fogo",60,"Fogo"]]},
+"Slowpoke":{t:"Água",e:"💧",hp:60,a:58,d:64,ev:"Slowbro",at:37,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Slowbro":{t:"Água",e:"💧",hp:75,a:86,d:75,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Magnemite":{t:"Elétrico",e:"⚡",hp:46,a:50,d:41,ev:"Magneton",at:30,rarity:"common",m:[["Investida",40,"Normal"],["Choque do Trovão",40,"Elétrico"],["Faísca",65,"Elétrico"]]},
+"Magneton":{t:"Elétrico",e:"⚡",hp:61,a:78,d:67,rarity:"rare",m:[["Investida",40,"Normal"],["Choque do Trovão",40,"Elétrico"],["Faísca",65,"Elétrico"]]},
+"Farfetchd":{t:"Normal",e:"⚪",hp:50,a:60,d:51,rarity:"common",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Doduo":{t:"Normal",e:"⚪",hp:52,a:44,d:56,ev:"Dodrio",at:31,rarity:"common",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Dodrio":{t:"Normal",e:"⚪",hp:67,a:72,d:67,rarity:"rare",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Seel":{t:"Água",e:"💧",hp:56,a:54,d:51,ev:"Dewgong",at:34,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Dewgong":{t:"Água",e:"💧",hp:71,a:82,d:77,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Grimer":{t:"Veneno",e:"☠️",hp:60,a:64,d:61,ev:"Muk",at:38,rarity:"common",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Muk":{t:"Veneno",e:"☠️",hp:75,a:92,d:87,rarity:"rare",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Shellder":{t:"Água",e:"💧",hp:46,a:56,d:38,ev:"Cloyster",at:0,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Cloyster":{t:"Água",e:"💧",hp:61,a:63,d:64,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Drowzee":{t:"Psíquico",e:"🔮",hp:58,a:65,d:53,ev:"Hypno",at:26,rarity:"common",m:[["Investida",40,"Normal"],["Confusão",50,"Psíquico"],["Onda Psíquica",65,"Psíquico"]]},
+"Hypno":{t:"Psíquico",e:"🔮",hp:73,a:93,d:79,rarity:"rare",m:[["Investida",40,"Normal"],["Confusão",50,"Psíquico"],["Onda Psíquica",65,"Psíquico"]]},
+"Krabby":{t:"Água",e:"💧",hp:62,a:54,d:63,ev:"Kingler",at:28,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Kingler":{t:"Água",e:"💧",hp:59,a:64,d:71,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Voltorb":{t:"Elétrico",e:"⚡",hp:48,a:46,d:40,ev:"Electrode",at:30,rarity:"common",m:[["Investida",40,"Normal"],["Choque do Trovão",40,"Elétrico"],["Faísca",65,"Elétrico"]]},
+"Electrode":{t:"Elétrico",e:"⚡",hp:63,a:74,d:66,rarity:"rare",m:[["Investida",40,"Normal"],["Choque do Trovão",40,"Elétrico"],["Faísca",65,"Elétrico"]]},
+"Exeggcute":{t:"Planta",e:"🌿",hp:52,a:56,d:50,ev:"Exeggutor",at:0,rarity:"common",m:[["Investida",40,"Normal"],["Chicote de Cipó",45,"Planta"],["Folha Navalha",55,"Planta"]]},
+"Exeggutor":{t:"Planta",e:"🌿",hp:67,a:84,d:76,rarity:"rare",m:[["Investida",40,"Normal"],["Chicote de Cipó",45,"Planta"],["Folha Navalha",55,"Planta"]]},
+"Cubone":{t:"Terra",e:"🌎",hp:56,a:66,d:60,ev:"Marowak",at:28,rarity:"common",m:[["Investida",40,"Normal"],["Ataque de Areia",20,"Terra"],["Cavar",80,"Terra"]]},
+"Marowak":{t:"Terra",e:"🌎",hp:71,a:73,d:71,rarity:"rare",m:[["Investida",40,"Normal"],["Ataque de Areia",20,"Terra"],["Cavar",80,"Terra"]]},
+"Hitmonlee":{t:"Lutador",e:"🥊",hp:60,a:55,d:55,rarity:"common",m:[["Investida",40,"Normal"],["Golpe Karatê",50,"Lutador"],["Rasteira",60,"Lutador"]]},
+"Hitmonchan":{t:"Lutador",e:"🥊",hp:62,a:60,d:60,rarity:"common",m:[["Investida",40,"Normal"],["Golpe Karatê",50,"Lutador"],["Rasteira",60,"Lutador"]]},
+"Lickitung":{t:"Normal",e:"⚪",hp:46,a:47,d:47,rarity:"common",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Koffing":{t:"Veneno",e:"☠️",hp:48,a:52,d:52,ev:"Weezing",at:35,rarity:"common",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Weezing":{t:"Veneno",e:"☠️",hp:63,a:80,d:63,rarity:"rare",m:[["Investida",40,"Normal"],["Ácido",40,"Veneno"],["Fumaça Venenosa",40,"Veneno"]]},
+"Rhyhorn":{t:"Pedra",e:"🪨",hp:52,a:62,d:47,ev:"Rhydon",at:42,rarity:"common",m:[["Investida",40,"Normal"],["Lançamento de Rocha",50,"Pedra"],["Deslizamento de Pedras",75,"Pedra"]]},
+"Rhydon":{t:"Pedra",e:"🪨",hp:67,a:69,d:73,rarity:"rare",m:[["Investida",40,"Normal"],["Lançamento de Rocha",50,"Pedra"],["Deslizamento de Pedras",75,"Pedra"]]},
+"Chansey":{t:"Normal",e:"⚪",hp:69,a:74,d:78,rarity:"rare",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Tangela":{t:"Planta",e:"🌿",hp:58,a:56,d:62,rarity:"common",m:[["Investida",40,"Normal"],["Chicote de Cipó",45,"Planta"],["Folha Navalha",55,"Planta"]]},
+"Kangaskhan":{t:"Normal",e:"⚪",hp:73,a:84,d:73,rarity:"rare",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Horsea":{t:"Água",e:"💧",hp:62,a:66,d:57,ev:"Seadra",at:32,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Seadra":{t:"Água",e:"💧",hp:59,a:76,d:65,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Goldeen":{t:"Água",e:"💧",hp:48,a:58,d:49,ev:"Seaking",at:33,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Seaking":{t:"Água",e:"💧",hp:63,a:65,d:75,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Staryu":{t:"Água",e:"💧",hp:52,a:47,d:44,ev:"Starmie",at:0,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Starmie":{t:"Água",e:"💧",hp:67,a:75,d:70,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Mr.Mime":{t:"Psíquico",e:"🔮",hp:69,a:80,d:75,rarity:"rare",m:[["Investida",40,"Normal"],["Confusão",50,"Psíquico"],["Onda Psíquica",65,"Psíquico"]]},
+"Scyther":{t:"Inseto",e:"🐛",hp:71,a:85,d:80,rarity:"rare",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Jynx":{t:"Gelo",e:"❄️",hp:73,a:90,d:85,rarity:"rare",m:[["Investida",40,"Normal"],["Vento Gelado",55,"Gelo"],["Raio de Gelo",90,"Gelo"]]},
+"Electabuzz":{t:"Elétrico",e:"⚡",hp:75,a:95,d:75,rarity:"rare",m:[["Investida",40,"Normal"],["Choque do Trovão",40,"Elétrico"],["Faísca",65,"Elétrico"]]},
+"Magmar":{t:"Fogo",e:"🔥",hp:59,a:61,d:62,rarity:"rare",m:[["Investida",40,"Normal"],["Brasa",40,"Fogo"],["Roda de Fogo",60,"Fogo"]]},
+"Pinsir":{t:"Inseto",e:"🐛",hp:61,a:66,d:67,rarity:"rare",m:[["Investida",40,"Normal"],["Picada",40,"Inseto"],["Fúria de Inseto",60,"Inseto"]]},
+"Tauros":{t:"Normal",e:"⚪",hp:63,a:71,d:72,rarity:"rare",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Magikarp":{t:"Água",e:"💧",hp:52,a:53,d:56,ev:"Gyarados",at:20,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Gyarados":{t:"Água",e:"💧",hp:80,a:104,d:88,rarity:"veryRare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Lapras":{t:"Água",e:"💧",hp:82,a:109,d:93,rarity:"veryRare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Ditto":{t:"Normal",e:"⚪",hp:58,a:68,d:56,rarity:"common",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Vaporeon":{t:"Água",e:"💧",hp:75,a:80,d:87,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Jolteon":{t:"Elétrico",e:"⚡",hp:59,a:67,d:59,rarity:"rare",m:[["Investida",40,"Normal"],["Choque do Trovão",40,"Elétrico"],["Faísca",65,"Elétrico"]]},
+"Flareon":{t:"Fogo",e:"🔥",hp:61,a:72,d:64,rarity:"rare",m:[["Investida",40,"Normal"],["Brasa",40,"Fogo"],["Roda de Fogo",60,"Fogo"]]},
+"Porygon":{t:"Normal",e:"⚪",hp:50,a:54,d:48,rarity:"common",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Omanyte":{t:"Água",e:"💧",hp:52,a:59,d:53,ev:"Omastar",at:40,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Omastar":{t:"Água",e:"💧",hp:67,a:87,d:79,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Kabuto":{t:"Água",e:"💧",hp:56,a:48,d:48,ev:"Kabutops",at:40,rarity:"common",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Kabutops":{t:"Água",e:"💧",hp:71,a:76,d:74,rarity:"rare",m:[["Investida",40,"Normal"],["Jato d’Água",40,"Água"],["Bolha",40,"Água"]]},
+"Aerodactyl":{t:"Pedra",e:"🪨",hp:86,a:104,d:100,rarity:"veryRare",m:[["Investida",40,"Normal"],["Lançamento de Rocha",50,"Pedra"],["Deslizamento de Pedras",75,"Pedra"]]},
+"Snorlax":{t:"Normal",e:"⚪",hp:88,a:109,d:105,rarity:"veryRare",m:[["Investida",40,"Normal"],["Investida",40,"Normal"],["Ataque Rápido",40,"Normal"]]},
+"Articuno":{t:"Gelo",e:"❄️",hp:81,a:95,d:85,rarity:"legendary",m:[["Investida",40,"Normal"],["Vento Gelado",55,"Gelo"],["Raio de Gelo",90,"Gelo"]]},
+"Zapdos":{t:"Elétrico",e:"⚡",hp:83,a:100,d:75,rarity:"legendary",m:[["Investida",40,"Normal"],["Choque do Trovão",40,"Elétrico"],["Faísca",65,"Elétrico"]]},
+"Moltres":{t:"Fogo",e:"🔥",hp:85,a:105,d:80,rarity:"legendary",m:[["Investida",40,"Normal"],["Brasa",40,"Fogo"],["Roda de Fogo",60,"Fogo"]]},
+"Dratini":{t:"Dragão",e:"🐉",hp:52,a:44,d:50,ev:"Dragonair",at:30,rarity:"common",m:[["Investida",40,"Normal"],["Sopro do Dragão",60,"Dragão"],["Garra de Dragão",80,"Dragão"]]},
+"Dragonair":{t:"Dragão",e:"🐉",hp:67,a:72,d:76,ev:"Dragonite",at:55,rarity:"rare",m:[["Investida",40,"Normal"],["Sopro do Dragão",60,"Dragão"],["Garra de Dragão",80,"Dragão"]]},
+"Dragonite":{t:"Dragão",e:"🐉",hp:82,a:100,d:102,rarity:"veryRare",m:[["Investida",40,"Normal"],["Sopro do Dragão",60,"Dragão"],["Garra de Dragão",80,"Dragão"]]},
+"Mewtwo":{t:"Psíquico",e:"🔮",hp:93,a:104,d:85,rarity:"legendary",m:[["Investida",40,"Normal"],["Confusão",50,"Psíquico"],["Onda Psíquica",65,"Psíquico"]]},
+"Mew":{t:"Psíquico",e:"🔮",hp:95,a:109,d:90,rarity:"legendary",m:[["Investida",40,"Normal"],["Confusão",50,"Psíquico"],["Onda Psíquica",65,"Psíquico"]]}};
+Object.assign(D,addedDex);
+const canonicalTypes={"Pidgey":["Normal","Voador"],"Pidgeotto":["Normal","Voador"],"Pidgeot":["Normal","Voador"],"Rattata":["Normal"],"Raticate":["Normal"],"Spearow":["Normal","Voador"],"Fearow":["Normal","Voador"],"Jigglypuff":["Normal"],"Wigglytuff":["Normal"],"Meowth":["Normal"],"Persian":["Normal"],"Farfetchd":["Normal","Voador"],"Doduo":["Normal","Voador"],"Dodrio":["Normal","Voador"],"Lickitung":["Normal"],"Chansey":["Normal"],"Kangaskhan":["Normal"],"Tauros":["Normal"],"Ditto":["Normal"],"Eevee":["Normal"],"Porygon":["Normal"],"Snorlax":["Normal"],"Butterfree":["Inseto","Voador"],"Beedrill":["Inseto","Veneno"],"Venomoth":["Inseto","Veneno"],"Scyther":["Inseto","Voador"],"Caterpie":["Inseto"],"Metapod":["Inseto"],"Weedle":["Inseto"],"Kakuna":["Inseto"],"Paras":["Inseto","Planta"],"Parasect":["Inseto","Planta"],"Pinsir":["Inseto"],"Ekans":["Veneno"],"Arbok":["Veneno"],"Koffing":["Veneno"],"Weezing":["Veneno"],"Grimer":["Veneno"],"Muk":["Veneno"],"Nidoran♀":["Veneno"],"Nidorina":["Veneno"],"Nidoqueen":["Veneno","Terra"],"Nidoran♂":["Veneno"],"Nidorino":["Veneno"],"Nidoking":["Veneno","Terra"],"Sandshrew":["Terra"],"Sandslash":["Terra"],"Diglett":["Terra"],"Dugtrio":["Terra"],"Cubone":["Terra"],"Marowak":["Terra"],"Vulpix":["Fogo"],"Ninetales":["Fogo"],"Growlithe":["Fogo"],"Arcanine":["Fogo"],"Ponyta":["Fogo"],"Rapidash":["Fogo"],"Magmar":["Fogo"],"Psyduck":["Água"],"Golduck":["Água"],"Poliwag":["Água"],"Poliwhirl":["Água"],"Poliwrath":["Água","Lutador"],"Tentacool":["Água","Veneno"],"Tentacruel":["Água","Veneno"],"Slowpoke":["Água","Psíquico"],"Slowbro":["Água","Psíquico"],"Krabby":["Água"],"Kingler":["Água"],"Horsea":["Água"],"Seadra":["Água"],"Goldeen":["Água"],"Seaking":["Água"],"Staryu":["Água"],"Starmie":["Água","Psíquico"],"Magikarp":["Água"],"Gyarados":["Água","Voador"],"Lapras":["Água"],"Vaporeon":["Água"],"Omanyte":["Água","Pedra"],"Omastar":["Água","Pedra"],"Kabuto":["Água","Pedra"],"Kabutops":["Água","Pedra"],"Dewgong":["Água","Gelo"],"Cloyster":["Água","Gelo"],"Bulbasaur":["Planta","Veneno"],"Ivysaur":["Planta","Veneno"],"Venusaur":["Planta","Veneno"],"Oddish":["Planta","Veneno"],"Gloom":["Planta","Veneno"],"Vileplume":["Planta","Veneno"],"Bellsprout":["Planta","Veneno"],"Weepinbell":["Planta","Veneno"],"Victreebel":["Planta","Veneno"],"Exeggcute":["Planta","Psíquico"],"Exeggutor":["Planta","Psíquico"],"Tangela":["Planta"],"Pikachu":["Elétrico"],"Raichu":["Elétrico"],"Voltorb":["Elétrico"],"Electrode":["Elétrico"],"Electabuzz":["Elétrico"],"Magnemite":["Elétrico"],"Magneton":["Elétrico"],"Abra":["Psíquico"],"Kadabra":["Psíquico"],"Alakazam":["Psíquico"],"Drowzee":["Psíquico"],"Hypno":["Psíquico"],"Mr.Mime":["Psíquico"],"Mewtwo":["Psíquico"],"Mew":["Psíquico"],"Mankey":["Lutador"],"Primeape":["Lutador"],"Machop":["Lutador"],"Machoke":["Lutador"],"Machamp":["Lutador"],"Hitmonlee":["Lutador"],"Hitmonchan":["Lutador"],"Gastly":["Fantasma","Veneno"],"Haunter":["Fantasma","Veneno"],"Gengar":["Fantasma","Veneno"],"Geodude":["Pedra","Terra"],"Graveler":["Pedra","Terra"],"Golem":["Pedra","Terra"],"Onix":["Pedra","Terra"],"Rhyhorn":["Terra","Pedra"],"Rhydon":["Terra","Pedra"],"Charizard":["Fogo","Voador"],"Moltres":["Fogo","Voador"],"Jynx":["Gelo","Psíquico"],"Articuno":["Gelo","Voador"],"Zapdos":["Elétrico","Voador"],"Dragonite":["Dragão","Voador"],"Dratini":["Dragão"],"Dragonair":["Dragão"],"Zubat":["Veneno","Voador"],"Golbat":["Veneno","Voador"],"Venonat":["Inseto","Veneno"],"Aerodactyl":["Pedra","Voador"],"Jolteon":["Elétrico"],"Flareon":["Fogo"],"Charmander":["Fogo"],"Charmeleon":["Fogo"],"Squirtle":["Água"],"Wartortle":["Água"],"Blastoise":["Água"],"Clefairy":["Normal"],"Clefable":["Normal"],"Seel":["Água"],"Shellder":["Água"]};
+for(const [n,ts] of Object.entries(canonicalTypes)){if(D[n]){D[n].t=ts[0];D[n].t2=ts[1]||null;}}
+
+
+const legendaryNames=new Set(['Articuno','Zapdos','Moltres','Mewtwo','Mew']);
+const veryRareNames=new Set(['Venusaur','Charizard','Blastoise','Alakazam','Machamp','Gengar','Arcanine','Gyarados','Lapras','Snorlax','Aerodactyl','Dragonite','Scyther','Tauros','Pinsir','Kangaskhan','Chansey']);
+const rareNames=new Set(['Ivysaur','Charmeleon','Wartortle','Pidgeot','Raichu','Nidoqueen','Nidoking','Clefable','Ninetales','Wigglytuff','Vileplume','Venomoth','Persian','Golduck','Primeape','Poliwrath','Victreebel','Tentacruel','Rapidash','Slowbro','Magneton','Dodrio','Dewgong','Muk','Cloyster','Hypno','Kingler','Electrode','Exeggutor','Marowak','Weezing','Rhydon','Seadra','Seaking','Starmie','Jynx','Electabuzz','Magmar','Omastar','Kabutops','Dragonair']);
+const finalStageNames=new Set(['Butterfree','Beedrill','Raticate','Fearow','Arbok','Sandslash','Nidoqueen','Nidoking','Clefable','Ninetales','Wigglytuff','Golbat','Vileplume','Parasect','Venomoth','Dugtrio','Persian','Golduck','Primeape','Arcanine','Poliwrath','Alakazam','Machamp','Victreebel','Tentacruel','Rapidash','Slowbro','Magneton','Dodrio','Dewgong','Muk','Cloyster','Hypno','Kingler','Electrode','Exeggutor','Marowak','Weezing','Rhydon','Chansey','Kangaskhan','Seadra','Seaking','Starmie','Mr.Mime','Jynx','Electabuzz','Magmar','Pinsir','Tauros','Gyarados','Lapras','Vaporeon','Jolteon','Flareon','Omastar','Kabutops','Aerodactyl','Snorlax','Dragonite']);
+for(const [name,d] of Object.entries(D)){
+  d.rarity=legendaryNames.has(name)?'legendary':veryRareNames.has(name)?'veryRare':rareNames.has(name)?'rare':finalStageNames.has(name)?'rare':'common';
+}
+// Catálogo de golpes ofensivos por tipo; cada espécie recebe uma combinação variada compatível com seus tipos.
+const moveCatalog={
+Normal:[['Investida',40,'Normal'],['Ataque Rápido',40,'Normal'],['Cabeçada',70,'Normal'],['Hiper Raio',90,'Normal']],
+Fogo:[['Brasa',40,'Fogo'],['Roda de Fogo',60,'Fogo'],['Lança-chamas',80,'Fogo']],
+Água:[['Jato d’Água',40,'Água'],['Bolha',40,'Água'],['Surf',80,'Água'],['Hidro Bomba',90,'Água']],
+Elétrico:[['Choque do Trovão',40,'Elétrico'],['Faísca',65,'Elétrico'],['Raio',90,'Elétrico']],
+Planta:[['Chicote de Cipó',45,'Planta'],['Folha Navalha',55,'Planta'],['Raio Solar',90,'Planta']],
+Gelo:[['Vento Gelado',55,'Gelo'],['Raio de Gelo',90,'Gelo'],['Nevasca',90,'Gelo']],
+Lutador:[['Golpe Karatê',50,'Lutador'],['Rasteira',60,'Lutador'],['Submissão',80,'Lutador']],
+Veneno:[['Picada Venenosa',40,'Veneno'],['Ácido',40,'Veneno'],['Bomba de Lodo',80,'Veneno']],
+Terra:[['Ataque de Areia',25,'Terra'],['Cavar',80,'Terra'],['Terremoto',90,'Terra']],
+Voador:[['Rajada',40,'Voador'],['Ataque de Asa',60,'Voador'],['Furacão',80,'Voador']],
+Psíquico:[['Confusão',50,'Psíquico'],['Psybeam',65,'Psíquico'],['Psíquico',90,'Psíquico']],
+Inseto:[['Picada',40,'Inseto'],['Pin Missile',55,'Inseto'],['Dupla Picada',65,'Inseto']],
+Pedra:[['Lançamento de Rocha',50,'Pedra'],['Deslizamento de Pedras',75,'Pedra'],['Poder Antigo',60,'Pedra']],
+Fantasma:[['Lambida',30,'Fantasma'],['Bola Sombria',80,'Fantasma'],['Sombra Noturna',60,'Fantasma']],
+Dragão:[['Fúria do Dragão',60,'Dragão'],['Sopro do Dragão',60,'Dragão'],['Garra de Dragão',80,'Dragão']]
+};
+for(const [i,[name,d]] of Object.entries(D).entries()){
+  const primary=moveCatalog[d.t]||moveCatalog.Normal;
+  const secondary=d.t2?moveCatalog[d.t2]:null;
+  const a=primary[i%primary.length], b=primary[(i+1)%primary.length];
+  const c=secondary?secondary[i%secondary.length]:primary[(i+2)%primary.length];
+  d.m=[a,b,c].filter((m,j,arr)=>arr.findIndex(x=>x[0]===m[0])===j);
+  if(d.m.length<2)d.m.push(moveCatalog.Normal[0]);
+}
+
+
+const gyms=[
+{name:'Brock',city:'Pewter',team:[['Geodude',10],['Onix',12]],e:'🪨',type:'Pedra',prize:450},
+{name:'Misty',city:'Cerulean',team:[['Staryu',18],['Starmie',21]],e:'💧',type:'Água',prize:650},
+{name:'Lt. Surge',city:'Vermilion',team:[['Voltorb',21],['Pikachu',18],['Raichu',24]],e:'⚡',type:'Elétrico',prize:850},
+{name:'Erika',city:'Celadon',team:[['Victreebel',29],['Tangela',24],['Vileplume',29]],e:'🌿',type:'Planta',prize:1100},
+{name:'Koga',city:'Fuchsia',team:[['Koffing',37],['Muk',39],['Koffing',37],['Weezing',43]],e:'☠️',type:'Veneno',prize:1400},
+{name:'Sabrina',city:'Saffron',team:[['Kadabra',38],['Mr.Mime',37],['Venomoth',38],['Alakazam',43]],e:'🔮',type:'Psíquico',prize:1800},
+{name:'Blaine',city:'Cinnabar',team:[['Growlithe',42],['Ponyta',40],['Rapidash',42],['Arcanine',47]],e:'🔥',type:'Fogo',prize:2300},
+{name:'Giovanni',city:'Viridian',team:[['Rhyhorn',45],['Dugtrio',42],['Nidoqueen',44],['Nidoking',45],['Rhydon',50]],e:'🌎',type:'Terra',prize:3000}];
+const chart={
+Normal:{Pedra:.5,Fantasma:0},Fogo:{Fogo:.5,Água:.5,Planta:2,Gelo:2,Inseto:2,Pedra:.5,Dragão:.5},
+Água:{Fogo:2,Água:.5,Planta:.5,Terra:2,Pedra:2,Dragão:.5},
+Elétrico:{Água:2,Elétrico:.5,Planta:.5,Terra:0,Voador:2,Dragão:.5},
+Planta:{Fogo:.5,Água:2,Planta:.5,Veneno:.5,Terra:2,Voador:.5,Inseto:.5,Pedra:2,Dragão:.5},
+Gelo:{Fogo:.5,Água:.5,Planta:2,Gelo:.5,Terra:2,Voador:2,Dragão:2},
+Lutador:{Normal:2,Gelo:2,Veneno:.5,Voador:.5,Psíquico:.5,Inseto:.5,Pedra:2,Fantasma:0},
+Veneno:{Planta:2,Veneno:.5,Terra:.5,Pedra:.5,Fantasma:.5},
+Terra:{Fogo:2,Elétrico:2,Planta:.5,Veneno:2,Voador:0,Inseto:.5,Pedra:2},
+Voador:{Elétrico:.5,Planta:2,Lutador:2,Inseto:2,Pedra:.5},
+Psíquico:{Lutador:2,Veneno:2,Psíquico:.5},
+Inseto:{Fogo:.5,Planta:2,Lutador:.5,Veneno:2,Voador:.5,Psíquico:2,Fantasma:.5},
+Pedra:{Fogo:2,Gelo:2,Lutador:.5,Terra:.5,Voador:2,Inseto:2},
+Fantasma:{Normal:0,Psíquico:2,Fantasma:2},
+Dragão:{Dragão:2}
+};
+
+// Tabela de efetividade dos 15 tipos clássicos de Kanto, com Ghost efetivo contra Psíquico.
+Object.assign(chart,{
+Normal:{Pedra:.5,Fantasma:0},
+Fogo:{Fogo:.5,Água:.5,Planta:2,Gelo:2,Inseto:2,Pedra:.5,Dragão:.5},
+Água:{Fogo:2,Água:.5,Planta:.5,Terra:2,Pedra:2,Dragão:.5},
+Elétrico:{Água:2,Elétrico:.5,Planta:.5,Terra:0,Voador:2,Dragão:.5},
+Planta:{Fogo:.5,Água:2,Planta:.5,Veneno:.5,Terra:2,Voador:.5,Inseto:.5,Pedra:2,Dragão:.5},
+Gelo:{Fogo:.5,Água:.5,Planta:2,Gelo:.5,Terra:2,Voador:2,Dragão:2},
+Lutador:{Normal:2,Gelo:2,Veneno:.5,Voador:.5,Psíquico:.5,Inseto:.5,Pedra:2,Fantasma:0},
+Veneno:{Planta:2,Veneno:.5,Terra:.5,Pedra:.5,Fantasma:.5},
+Terra:{Fogo:2,Elétrico:2,Planta:.5,Veneno:2,Voador:0,Inseto:.5,Pedra:2},
+Voador:{Elétrico:.5,Planta:2,Lutador:2,Inseto:2,Pedra:.5},
+Psíquico:{Lutador:2,Veneno:2,Psíquico:.5},
+Inseto:{Fogo:.5,Planta:2,Lutador:.5,Veneno:2,Voador:.5,Psíquico:2,Fantasma:.5},
+Pedra:{Fogo:2,Gelo:2,Lutador:.5,Terra:.5,Voador:2,Inseto:2},
+Fantasma:{Normal:0,Psíquico:2,Fantasma:2},
+Dragão:{Dragão:2}
+});
+const shopItems={pokeball:{name:'Pokébola',emoji:'🔴',price:200,kind:'ball',rate:.32},greatball:{name:'Superbola',emoji:'🔵',price:600,kind:'ball',rate:.52},ultraball:{name:'Ultrabola',emoji:'⚫',price:1200,kind:'ball',rate:.72},potion:{name:'Poção',emoji:'🧪',price:300,kind:'heal',heal:20},superpotion:{name:'Superpoção',emoji:'💊',price:700,kind:'heal',heal:50},hyperpotion:{name:'Hiperpoção',emoji:'🧴',price:1400,kind:'heal',heal:100},fullrestore:{name:'Restaurador Total',emoji:'✨',price:2500,kind:'full'},snack1:{name:'Poke Snack Simples',emoji:'🍪',price:250,kind:'snack',tier:1},snack2:{name:'Poke Snack Especial',emoji:'🍡',price:900,kind:'snack',tier:2},snack3:{name:'Poke Snack Supremo',emoji:'🍰',price:2600,kind:'snack',tier:3},moonstone:{name:'Pedra da Lua',emoji:'🌙',price:1800,kind:'evo'},thunderstone:{name:'Pedra do Trovão',emoji:'⚡',price:1800,kind:'evo'},firestone:{name:'Pedra do Fogo',emoji:'🔥',price:1800,kind:'evo'},leafstone:{name:'Pedra da Folha',emoji:'🍃',price:1800,kind:'evo'},waterstone:{name:'Pedra da Água',emoji:'💧',price:1800,kind:'evo'},linkcable:{name:'Cabo de Ligação',emoji:'🔗',price:2200,kind:'evo'}};
+let S=null,tab='Aventura',battle=null,log=[];
+const SAVE_KEY='pokemonKantoSave_v3';
+function save(){if(!S)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({...S,seen:[...S.seen],caught:[...S.caught],activeSnack}))}catch(e){}}
+function load(){try{let raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;let x=JSON.parse(raw);x.seen=new Set(x.seen||[]);x.caught=new Set(x.caught||[]);x.box=x.box||[];x.items=x.items||{};for(const k of Object.keys(shopItems))x.items[k]=Number(x.items[k]||0);x.activeSnack=Number(x.activeSnack||0);return x}catch(e){return null}}
+function resetGame(){if(confirm('Apagar seu progresso e começar do zero?')){localStorage.removeItem(SAVE_KEY);S=null;battle=null;activeSnack=0;tab='Aventura';render()}}
+S=load();if(S){S.team=S.team||[];S.active=Math.min(S.active||0,Math.max(0,S.team.length-1));S.badges=S.badges||[];S.items=S.items||{};for(const k of ['snack1','snack2','snack3','moonstone','thunderstone','firestone','leafstone','waterstone','linkcable'])if(S.items[k]==null)S.items[k]=0;S.box=S.box||[]}
+const app=document.getElementById('app'),$=id=>document.getElementById(id),typeMult=(a,b)=>chart[a]?.[b]??1;
+function mon(n,l){let d=D[n];return{name:n,level:l,max:d.hp+l*2,hp:d.hp+l*2,atk:d.a+l,def:d.d+l,xp:0}}
+function active(){return S.team[S.active]}
+function say(x){log.push(x);log=log.slice(-7)}
+function render(){
+save();
+$('badgeCount').textContent=`Insígnias: ${S?.badges.length||0}/8`;
+if(!S){app.innerHTML=`<section class="panel"><div class="big">🎮</div><h2 style="text-align:center">Escolha seu inicial</h2><p class="muted" style="text-align:center">Seu primeiro parceiro vai acompanhar toda a aventura.</p><div class="grid">${[['Bulbasaur','🌱','Planta'],['Charmander','🔥','Fogo'],['Squirtle','💧','Água']].map(([n,e,t])=>`<button class="starter" onclick="start('${n}')"><span>${e}</span><b>${n}</b><div class="muted">${t}</div></button>`).join('')}</div></section>`;return}
+app.innerHTML=`<nav class="tabs">${['Aventura','Equipe','PC','Loja','Pokédex','Ginásios'].map(x=>`<button class="${tab===x?'active':''}" onclick="tab='${x}';render()">${x}</button>`).join('')}</nav>`;
+if(tab==='Aventura')app.innerHTML+=`<section class="panel"><h2>📍 ${S.city}</h2><p class="muted">Treinador nível ${S.trainer} • 💰 ${S.money} moedas</p><p class="muted">🔴 ${S.items.pokeball} Pokébolas • 🔵 ${S.items.greatball} Superbolas • ⚫ ${S.items.ultraball} Ultrabolas</p><div class="grid" style="grid-template-columns:1fr 1fr"><button class="primary" onclick="wild()">🌾 Procurar Pokémon</button><button onclick="useSnack()">🍪 Usar Poke Snack (${S.items.snack1+S.items.snack2+S.items.snack3})</button><button onclick="heal()">💊 Usar item de cura</button><button onclick="tab='Loja';render()">🛒 Abrir loja</button><button onclick="centerHeal()">🏥 Centro Pokémon</button></div><p class="muted">Próximo ginásio: ${gyms[S.badges.length]?.name||'Campeão de Kanto!'}</p></section>${S.badges.length?`<section class="panel"><b>Insígnias conquistadas</b><div class="badge">${'🏅'.repeat(S.badges.length)}</div></section>`:''}<section class="panel"><div class="between"><span>Progresso salvo automaticamente neste aparelho.</span><button onclick="resetGame()">Novo jogo</button></div></section>`;
+if(tab==='Equipe')app.innerHTML+=`<section class="panel"><h3>Seu time (${S.team.length}/6)</h3>${S.team.map((m,i)=>`<div class="mon"><div style="font-size:35px">${D[m.name].e}</div><div class="grow"><b>${m.name}</b><div class="muted">Nv. ${m.level} • ${m.hp}/${m.max} HP • XP ${m.xp||0}/${m.level*18}</div><div class="hp"><i style="width:${100*m.hp/m.max}%"></i></div></div><button onclick="choose(${i})" ${i===S.active?'disabled':''}>${i===S.active?'Ativo':'Usar'}</button><button onclick="evolve(${i})">Evoluir</button></div>`).join('')}</section>`;
+if(tab==='PC')app.innerHTML+=`<section class="panel"><h3>🖥️ PC — Armazenamento</h3><p class="muted">Equipe: ${S.team.length}/6 • Pokémon armazenados: ${S.box?.length||0}</p><h4>Na equipe</h4>${S.team.map((m,i)=>`<div class="mon"><span style="font-size:27px">${D[m.name].e}</span><div class="grow"><b>${m.name}</b><div class="muted">Nv. ${m.level} • ${m.hp}/${m.max} HP</div></div><button onclick="depositMon(${i})" ${S.team.length<=1?'disabled':''}>Guardar</button></div>`).join('')}<h4>Armazenados</h4>${(S.box||[]).map((m,i)=>`<div class="mon"><span style="font-size:27px">${D[m.name].e}</span><div class="grow"><b>${m.name}</b><div class="muted">Nv. ${m.level} • ${m.hp}/${m.max} HP</div></div><button onclick="withdrawMon(${i})" ${S.team.length>=6?'disabled':''}>Retirar</button></div>`).join('')||'<p class="muted">Nenhum Pokémon armazenado.</p>'}</section>`;
+if(tab==='Loja')app.innerHTML+=`<section class="panel"><div class="between"><h3>🛒 Loja Pokémon</h3><b class="price">💰 ${S.money}</b></div><p class="muted">Compre itens para capturar Pokémon e manter sua equipe saudável.</p><h4>Pokébolas</h4>${Object.entries(shopItems).filter(([k,v])=>v.kind==='ball').map(([k,v])=>`<div class="shopitem"><div style="font-size:30px">${v.emoji}</div><div class="grow"><b>${v.name}</b><div class="muted">Chance-base: ${Math.round(v.rate*100)}% • bônus contra Pokémon enfraquecido • Você tem ${S.items[k]}</div><div class="price">${v.price} moedas</div></div><button onclick="buy('${k}')">Comprar</button></div>`).join('')}<h4>🍪 Poke Snacks — atraem espécies mais raras</h4>${Object.entries(shopItems).filter(([k,v])=>v.kind==='snack').map(([k,v])=>`<div class="shopitem"><div style="font-size:30px">${v.emoji}</div><div class="grow"><b>${v.name}</b><div class="muted">${v.tier===1?'Atrai espécies incomuns':v.tier===2?'Aumenta bastante a chance de raros':'Grande chance de encontrar espécies raras e muito raras'} • Você tem ${S.items[k]||0}</div><div class="price">${v.price} moedas</div></div><button onclick="buy('${k}')">Comprar</button></div>`).join('')}<h4>🧬 Itens de evolução</h4>${Object.entries(shopItems).filter(([k,v])=>v.kind==='evo').map(([k,v])=>`<div class="shopitem"><div style="font-size:30px">${v.emoji}</div><div class="grow"><b>${v.name}</b><div class="muted">Você tem ${S.items[k]||0}</div><div class="price">${v.price} moedas</div></div><button onclick="buy('${k}')">Comprar</button></div>`).join('')}<h4>Itens de cura</h4>${Object.entries(shopItems).filter(([k,v])=>v.kind==='heal'||v.kind==='full').map(([k,v])=>`<div class="shopitem"><div style="font-size:30px">${v.emoji}</div><div class="grow"><b>${v.name}</b><div class="muted">${v.kind==='full'?'Restaura todo o HP de um Pokémon':`Restaura ${v.heal} HP`} • Você tem ${S.items[k]}</div><div class="price">${v.price} moedas</div></div><button onclick="buy('${k}')">Comprar</button></div>`).join('')}</section>`;
+if(tab==='Pokédex')app.innerHTML+=`<section class="panel"><h3>📖 Pokédex</h3><p class="muted">${S.seen.size} vistos • ${S.caught.size} capturados • ${S.box?.length||0} no PC</p>${[...S.seen].map(n=>`<div class="mon"><span>${D[n].e}</span><span class="grow">${n}</span><span class="muted">${S.caught.has(n)?'Capturado':'Visto'}</span></div>`).join('')||'Ainda vazio. Explore a grama alta!'}</section>`;
+if(tab==='Ginásios')app.innerHTML+=`<section class="panel"><h3>🏟️ Ginásios de Kanto</h3>${gyms.map((g,i)=>`<div class="mon"><span style="font-size:28px">${g.e}</span><div class="grow"><b>${g.name}</b><div class="muted">${g.city} • ${g.type}</div></div>${S.badges.includes(g.name)?'🏅':i===S.badges.length?`<button onclick="gym(${i})">Desafiar</button>`:'🔒'}</div>`).join('')}</section>`;
+}
+function start(n){activeSnack=0;S={team:[mon(n,5)],active:0,money:650,items:{pokeball:5,greatball:0,ultraball:0,potion:3,superpotion:0,hyperpotion:0,fullrestore:0,snack1:2,snack2:0,snack3:0},badges:[],trainer:1,city:'Pallet',seen:new Set([n]),caught:new Set([n]),gym:false,steps:0,box:[]};save();render()}
+function buy(k){let item=shopItems[k];if(S.money<item.price)return alert('Dinheiro insuficiente!');S.money-=item.price;S.items[k]=(S.items[k]||0)+1;say(`${item.name} comprado.`);render()}
+function centerHeal(){S.team.forEach(m=>m.hp=m.max);say('Toda a equipe foi totalmente curada no Centro Pokémon.');render();alert('Sua equipe está 100% recuperada!')}
+function heal(){let choices=Object.entries(shopItems).filter(([k,v])=>(v.kind==='heal'||v.kind==='full')&&S.items[k]>0);if(!choices.length)return alert('Você não tem itens de cura! Visite a loja.');let pick=prompt('Qual item deseja usar?\n'+choices.map(([k,v],i)=>`${i+1}. ${v.name} (${S.items[k]} disponíveis)`).join('\n'));let chosen=choices[Number(pick)-1];if(!chosen)return;let [k,item]=chosen;let target=prompt('Em qual Pokémon?\n'+S.team.map((m,i)=>`${i+1}. ${m.name} — ${m.hp}/${m.max} HP`).join('\n'));let m=S.team[Number(target)-1];if(!m)return;if(m.hp>=m.max)return alert('Esse Pokémon já está com HP cheio!');S.items[k]--;let before=m.hp;m.hp=item.kind==='full'?m.max:Math.min(m.max,m.hp+item.heal);alert(`${m.name} recuperou ${m.hp-before} HP!`);render()}
+const stoneEvos={Pikachu:['Raichu','thunderstone'],Vulpix:['Ninetales','firestone'],Growlithe:['Arcanine','firestone'],Gloom:['Vileplume','leafstone'],Weepinbell:['Victreebel','leafstone'],Exeggcute:['Exeggutor','leafstone'],Nidorina:['Nidoqueen','moonstone'],Nidorino:['Nidoking','moonstone'],Clefairy:['Clefable','moonstone'],Jigglypuff:['Wigglytuff','moonstone'],Poliwhirl:['Poliwrath','waterstone'],Shellder:['Cloyster','waterstone'],Staryu:['Starmie','waterstone'],Graveler:['Golem','linkcable'],Haunter:['Gengar','linkcable'],Kadabra:['Alakazam','linkcable'],Machoke:['Machamp','linkcable']};
+function evolve(i){let m=S.team[i],target=stoneEvos[m.name];if(m.name==='Eevee'){let choice=prompt('Evoluir Eevee para:\n1. Vaporeon (Pedra da Água)\n2. Jolteon (Pedra do Trovão)\n3. Flareon (Pedra do Fogo)');target=choice==='2'?['Jolteon','thunderstone']:choice==='3'?['Flareon','firestone']:choice==='1'?['Vaporeon','waterstone']:null;}if(!target)return alert('Esse Pokémon evolui por nível ou não tem outra evolução disponível.');let [next,item]=target;if(!S.items[item])return alert(`Você precisa de ${shopItems[item].name}. Compre na loja.`);if(!D[next])return alert('Essa evolução ainda não está disponível no jogo.');S.items[item]--;let old=m.name;m.name=next;let d=D[next];m.max=d.hp+m.level*2;m.hp=m.max;m.atk=d.a+m.level;m.def=d.d+m.level;say(`✨ ${old} evoluiu para ${next}!`);render()}
+function depositMon(i){if(S.team.length<=1)return alert('Você precisa manter pelo menos um Pokémon na equipe.');let m=S.team.splice(i,1)[0];S.box=S.box||[];S.box.push(m);if(S.active===i)S.active=0;else if(S.active>i)S.active--;save();render()}
+function withdrawMon(i){if(S.team.length>=6)return alert('Sua equipe já tem seis Pokémon.');let m=S.box.splice(i,1)[0];if(!m)return;S.team.push(m);save();render()}
+function choose(i){if(S.team[i].hp<=0)return alert('Esse Pokémon está sem HP!');S.active=i;render()}
+let activeSnack=0;
+const _loadedSnack=(()=>{try{return Number(JSON.parse(localStorage.getItem(SAVE_KEY)||'{}').activeSnack)||0}catch(e){return 0}})();activeSnack=_loadedSnack;
+function useSnack(){const choices=[['snack1','Poke Snack Simples'],['snack2','Poke Snack Especial'],['snack3','Poke Snack Supremo']].filter(([k])=>(S.items[k]||0)>0);if(!choices.length)return alert('Você não tem Poke Snacks. Compre na loja!');const pick=prompt('Qual Poke Snack usar?\n'+choices.map(([k,n],i)=>`${i+1}. ${n} (${S.items[k]})`).join('\n'));const chosen=choices[Number(pick)-1];if(!chosen)return;S.items[chosen[0]]--;activeSnack=Number(chosen[0].slice(-1));S.activeSnack=activeSnack;say(`${chosen[1]} ativado! O próximo encontro terá mais chance de ser raro.`);render()}
+
+function wild(){
+  const badges=S.badges.length;
+  const tierWeights={common:1,rare:.12,veryRare:.018,legendary:.00035};
+  const legendaryGate=badges>=7;
+  const eligible=Object.keys(D).filter(n=>D[n].rarity!=='legendary'||legendaryGate);
+  const stageGate=(name)=>{
+    const d=D[name];
+    // Evolutions and high-power species become more available later, but never common.
+    if(d.rarity==='veryRare')return badges>=3;
+    if(d.rarity==='rare')return badges>=1;
+    return true;
+  };
+  const snack=activeSnack;
+  let weighted=eligible.filter(stageGate).map(name=>{
+    const d=D[name];
+    let w=tierWeights[d.rarity]||1;
+    // Species with an evolution are not artificially boosted; final forms stay scarce.
+    if(d.ev)w*=1.12;
+    // Starters are unusual wild encounters, especially their evolved forms.
+    if(['Bulbasaur','Charmander','Squirtle'].includes(name))w*=.018;
+    if(['Ivysaur','Charmeleon','Wartortle'].includes(name))w*=.012;
+    if(['Venusaur','Charizard','Blastoise'].includes(name))w*=.0015;
+    if(d.rarity==='legendary')w*=.18;
+    // Snacks raise the rare tiers meaningfully, without making top-tier Pokémon routine.
+    if(snack===1 && d.rarity==='rare')w*=1.8;
+    if(snack===1 && d.rarity==='veryRare')w*=1.5;
+    if(snack===2 && d.rarity==='rare')w*=3.0;
+    if(snack===2 && d.rarity==='veryRare')w*=3.8;
+    if(snack===2 && d.rarity==='legendary')w*=1.4;
+    if(snack===3 && d.rarity==='rare')w*=4.0;
+    if(snack===3 && d.rarity==='veryRare')w*=7.0;
+    if(snack===3 && d.rarity==='legendary')w*=3.0;
+    // A small badge-based boost opens advanced species progressively.
+    if(badges>=5 && d.rarity==='veryRare')w*=1.35;
+    if(badges>=7 && d.rarity==='legendary')w*=1.5;
+    return [name,w];
+  });
+  activeSnack=0;
+  if(!weighted.length)weighted=Object.keys(D).map(name=>[name,1]);
+  const total=weighted.reduce((sum,x)=>sum+x[1],0);
+  let roll=Math.random()*total, chosen=weighted[0][0];
+  for(const [name,w] of weighted){roll-=w;if(roll<=0){chosen=name;break;}}
+  const d=D[chosen];
+  const baseLevel=4+badges*5;
+  const level=Math.max(3,baseLevel+Math.floor(Math.random()*5)+(d.rarity==='veryRare'?2:0)+(d.rarity==='legendary'?5:0));
+  S.steps++;S.seen.add(chosen);
+  activeSnack=0;S.activeSnack=0;save();begin([[chosen,level]],false);
+}
+
+function gym(i){if(i!==S.badges.length||S.badges.length>=8)return alert('Esse ginásio ainda não está disponível.');if(S.team.every(p=>p.hp<=0))return alert('Sua equipe precisa estar saudável para desafiar o ginásio.');S.gym=true;S.city=gyms[i].city;begin(gyms[i].team,true)}
+function begin(list,isGym){battle={list:list.map(x=>mon(...x)),idx:0,isGym,waiting:false};log=[`Um ${battle.list[0].name} apareceu!`];showBattle()}
+function foe(){return battle.list[battle.idx]}
+function defenderTypes(name){const d=D[name];return [d.t,d.t2].filter(Boolean)}
+function damage(att,def,mv){const types=defenderTypes(def.name);let mult=types.reduce((v,t)=>v*typeMult(mv[2],t),1);const ad=D[att.name];let stab=(ad.t===mv[2]||ad.t2===mv[2])?1.5:1;if(mv[1]<=0)return {n:mult===0?0:Math.max(1,Math.floor(att.level*1.5)),mult};let raw=Math.floor((((2*att.level/5+2)*mv[1]*att.atk/Math.max(10,def.def))/50+2)*stab*mult*(.85+Math.random()*.15));return {n:mult===0?0:Math.max(1,raw),mult}}
+function showBattle(){
+save();
+let m=active(),f=foe(),d=D[m.name],fd=D[f.name];
+app.innerHTML=`<section class="panel"><div class="between"><b>${f.name} Nv.${f.level}</b><span>${f.hp}/${f.max} HP</span></div><div class="hp"><i style="width:${100*f.hp/f.max}%"></i></div><div class="big">${fd.e}</div><hr style="border-color:var(--line)"><div class="between"><b>${m.name} Nv.${m.level}</b><span>${m.hp}/${m.max} HP</span></div><div class="hp"><i style="width:${100*m.hp/m.max}%"></i></div><div class="big">${d.e}</div><div class="muted" style="text-align:right">💰 ${S.money} moedas</div><div class="log" id="log">${log.map(x=>`<div>• ${x}</div>`).join('')}</div><div class="moves">${d.m.map((mv,i)=>`<button onclick="attack(${i})" ${battle.waiting?'disabled':''}>${mv[0]}<small>${mv[1]||'efeito'} • ${mv[2]}</small></button>`).join('')}<button onclick="catchMon()" ${battle.isGym||totalBalls()<=0||battle.waiting?'disabled':''}>🔴 ${battle.isGym?'Captura bloqueada':'Capturar'} (${totalBalls()} bolas)</button><button onclick="switchMon()" ${battle.waiting?'disabled':''}>🔄 Trocar Pokémon</button><button onclick="runAway()" ${battle.isGym||battle.waiting?'disabled':''}>🏃 Fugir</button></div></section>`;
+}
+function totalBalls(){return S.items.pokeball+S.items.greatball+S.items.ultraball}
+function rewardBattle(isGym,level){let reward=isGym?gyms[S.badges.length]?.prize||3200:35+level*14;S.money+=reward;say(`Você recebeu ${reward} moedas pela vitória!`)}
+function gain(m){let xp=18+foe().level*6;S.team.forEach((p,i)=>{let share=i===S.active?xp:Math.ceil(xp*.35);p.xp=(p.xp||0)+share;while(p.xp>=p.level*18){p.xp-=p.level*18;p.level++;p.max+=Math.max(4,Math.floor(D[p.name].hp*.08));p.hp=Math.min(p.max,p.hp+Math.floor(p.max*.18));p.atk+=2;p.def+=2;say(`${p.name} subiu para o nível ${p.level}!`);if(D[p.name].ev&&D[p.name].at>0&&p.level>=D[p.name].at&&D[D[p.name].ev]){let old=p.name,prior=D[old],next=D[old].ev,oldMax=p.max,oldHp=p.hp;p.name=next;let nd=D[next];p.max=nd.hp+p.level*2;p.hp=Math.min(p.max,Math.max(1,oldHp+(p.max-oldMax)));p.atk=nd.a+p.level;p.def=nd.d+p.level;say(`✨ ${old} evoluiu para ${p.name}!`)}}});say(`Sua equipe recebeu XP! ${m.name} ganhou ${xp}.`)}
+function attack(i){if(!battle||battle.waiting)return;battle.waiting=true;let m=active(),mv=D[m.name].m[i],f=foe(),res=damage(m,f,mv);f.hp=Math.max(0,f.hp-res.n);say(`${m.name} usou ${mv[0]}: ${res.n} de dano${res.mult===0?' — não teve efeito!':res.mult>1?' — super efetivo!':res.mult<1?' — pouco efetivo.':''}`);if(f.hp<=0){say(`${f.name} foi derrotado!`);gain(m);if(battle.idx<battle.list.length-1){battle.idx++;battle.waiting=false;say(`O adversário enviou ${foe().name}!`);showBattle();return}winBattle();return}showBattle();setTimeout(enemyTurn,500)}
+function enemyTurn(){if(!battle)return;let m=active(),f=foe(),mv=D[f.name].m[Math.floor(Math.random()*D[f.name].m.length)],res=damage(f,m,mv);m.hp=Math.max(0,m.hp-res.n);say(`${f.name} usou ${mv[0]}: ${res.n} de dano.`);if(m.hp<=0){say(`${m.name} desmaiou!`);let i=S.team.findIndex(x=>x.hp>0);if(i<0){S.team.forEach(x=>x.hp=Math.max(1,Math.floor(x.max*.4)));battle=null;S.gym=false;S.city='Centro Pokémon';say('Sua equipe foi recuperada.');render();return}S.active=i;say(`Vai, ${active().name}!`)}battle.waiting=false;showBattle()}
+function winBattle(){let wasGym=battle.isGym,highest=Math.max(...battle.list.map(x=>x.level));rewardBattle(wasGym,highest);if(battle.isGym){let g=gyms[S.badges.length];S.badges.push(g.name);S.gym=false;S.city=gyms[S.badges.length]?.city||'Planalto Índigo';say(`Vitória! Você ganhou a Insígnia de ${g.name}!`)}else S.trainer++;battle=null;save();render();alert('Vitória! Sua equipe ganhou experiência.')}
+function catchMon(){if(!battle||battle.isGym)return alert('Não é possível capturar Pokémon durante desafios de ginásio.');if(totalBalls()<=0)return;let available=['pokeball','greatball','ultraball'].filter(k=>S.items[k]>0);let pick=available.length===1?available[0]:prompt('Escolha a Pokébola:\n'+available.map((k,i)=>`${i+1}. ${shopItems[k].name} (${S.items[k]} disponíveis)`).join('\n'));let key=typeof pick==='string'&&available.includes(pick)?pick:available[Number(pick)-1];if(!key)return;S.items[key]--;let f=foe(),base=shopItems[key].rate,chance=Math.min(.98,base+(1-f.hp/f.max)*.62);if(Math.random()<chance){let c={...f};S.caught.add(c.name);if(S.team.length<6)S.team.push(c);else S.box=S.box||[],S.box.push(c);say(`${c.name} foi capturado!`);battle=null;render();alert(`${c.name} entrou para sua equipe!`)}else{say('O Pokémon escapou da Pokébola!');battle.waiting=true;showBattle();setTimeout(enemyTurn,450)}}
+function switchMon(){let options=S.team.map((m,i)=>({m,i})).filter(x=>x.i!==S.active&&x.m.hp>0);if(!options.length)return alert('Nenhum Pokémon saudável disponível.');let pick=prompt('Trocar por:\\n'+options.map((x,j)=>`${j+1}. ${x.m.name} (Nv. ${x.m.level})`).join('\\n'));let x=options[Number(pick)-1];if(!x)return;S.active=x.i;say(`Vai, ${active().name}!`);battle.waiting=true;showBattle();setTimeout(enemyTurn,400)}
+function runAway(){if(battle?.isGym)return; battle=null;render()}
+render();
+</script></body></html>
